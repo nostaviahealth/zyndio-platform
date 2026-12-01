@@ -7,9 +7,9 @@ import '../../data/precision_nutrition.dart';
 import '../../services/zyndio_links.dart';
 import '../../widgets/tc025/tc025_widgets.dart';
 
-/// Zyndio Precision Nutrition: the eight products from zyndio.com/supplements.
-/// Tapping a product shows its details; buying opens that product's page on
-/// zyndio.com (secure Stripe checkout) in the in-app browser.
+/// Zyndio Precision Nutrition: the GLP-1 Test Kit and the eight products from
+/// zyndio.com/supplements. Tapping a product shows its details; buying opens
+/// that product's page on zyndio.com in the in-app browser.
 class PrecisionNutritionScreen extends StatelessWidget {
   const PrecisionNutritionScreen({super.key});
 
@@ -73,8 +73,8 @@ class _IntroCard extends StatelessWidget {
                         color: c.textPrimary)),
                 const SizedBox(height: 4),
                 Text(
-                  'Start with the NAD+ test kit to see where you are, choose '
-                  'support with your care team, then measure again.',
+                  'Start with a GLP-1 or NAD+ test kit to see where you are, '
+                  'choose support with your care team, then measure again.',
                   style: TextStyle(
                       fontFamily: ZyndioType.family,
                       fontSize: 14,
@@ -179,7 +179,9 @@ Future<void> showNutritionProductSheet(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     builder: (sheetCtx) => SafeArea(
-      child: Padding(
+      // Scrolls when a longer product (the GLP-1 kit) meets a small phone or
+      // large text.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -232,15 +234,24 @@ Future<void> showNutritionProductSheet(
                     fontFamily: ZyndioType.family,
                     fontSize: 14,
                     color: c.textSecondary)),
+            for (final line in p.details) ...[
+              const SizedBox(height: 8),
+              Text(line,
+                  style: TextStyle(
+                      fontFamily: ZyndioType.family,
+                      fontSize: 14,
+                      height: 20 / 14,
+                      color: c.textSecondary)),
+            ],
             const SizedBox(height: 4),
-            Text('Free US shipping · Secure checkout by Stripe',
+            Text(p.checkoutNote,
                 style: TextStyle(
                     fontFamily: ZyndioType.family,
                     fontSize: 14,
                     color: c.textSecondary)),
             const SizedBox(height: 20),
             ZyndioGradientButton(
-              label: 'Buy on zyndio.com · ${p.price}',
+              label: p.buyLabel ?? 'Buy on zyndio.com · ${p.price}',
               onTap: () {
                 Navigator.of(sheetCtx).pop();
                 openZyndioLink(context, p.url);
@@ -248,10 +259,11 @@ Future<void> showNutritionProductSheet(
             ),
             const SizedBox(height: 12),
             Text(
-              p.isTest
-                  ? 'Results are lab-processed. Share them with your care team.'
-                  : 'Over-the-counter supplement, separate from your prescribed care. '
-                      'Check with your care team before starting.',
+              p.footnote ??
+                  (p.isTest
+                      ? 'Results are lab-processed. Share them with your care team.'
+                      : 'Over-the-counter supplement, separate from your prescribed care. '
+                          'Check with your care team before starting.'),
               style: TextStyle(
                   fontFamily: ZyndioType.family,
                   fontSize: 12,
@@ -275,7 +287,10 @@ bool precisionNutritionNetworkImages = true;
 /// product's own glyph tile shows instead.
 class NutritionProductImage extends StatelessWidget {
   const NutritionProductImage(
-      {super.key, required this.product, required this.size, this.wide = false});
+      {super.key,
+      required this.product,
+      required this.size,
+      this.wide = false});
 
   final NutritionProduct product;
   final double size;
@@ -289,7 +304,9 @@ class NutritionProductImage extends StatelessWidget {
     // background, so the tile stays white in both themes.
     final fallback = Center(
       child: ZyndioIconTile(
-          glyph: product.glyph, tint: product.tint, size: wide ? 72 : size * 0.62),
+          glyph: product.glyph,
+          tint: product.tint,
+          size: wide ? 72 : size * 0.62),
     );
     return Semantics(
       image: true,

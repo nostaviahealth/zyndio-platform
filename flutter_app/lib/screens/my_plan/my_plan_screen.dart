@@ -164,7 +164,7 @@ class _MyPlanScreenState extends ConsumerState<MyPlanScreen> {
         glyph: ZyndioGlyph.molecule,
         tint: ZyndioTint.violet,
         title: 'Zyndio Precision Nutrition',
-        lines: const ['NAD+ test kit and 7 supplements, developed with Professor Jin-Xiong She, PhD.'],
+        lines: const ['GLP-1 and NAD+ test kits and 7 supplements, developed with Professor Jin-Xiong She, PhD.'],
         badge: 'Shop',
         onTap: () => context.pushNamed('supplements'),
       ),

@@ -1,6 +1,6 @@
 # Zyndio — project status
 
-**Last updated:** 21 November 2026 (19 Nov Android walkthrough changes: DEXA booking and merch store links, Appearance setting with the ambassador dark look, AI supplement suggestions from blood work, lab photo; earlier: PRD added to repo, all 6 pgTAP CI suites fixed, Portal & App routes/buttons wired up, `R-AUTH-M8` proxy guard & `docs/COMPLIANCE_SECURITY_PACK.md` completed).
+**Last updated:** 1 December 2026 (GLP-1 Test Kit added to Precision Nutrition from the client's box art and zyndio.com/testtoplan; earlier, 21 Nov: 19 Nov Android walkthrough changes: DEXA booking and merch store links, Appearance setting with the ambassador dark look, AI supplement suggestions from blood work, lab photo; earlier: PRD added to repo, all 6 pgTAP CI suites fixed, Portal & App routes/buttons wired up, `R-AUTH-M8` proxy guard & `docs/COMPLIANCE_SECURITY_PACK.md` completed).
 
 Read this first when you pick the project up. It says what is built, what is left, and what is
 waiting on someone outside the code. Update it in the same pull request whenever you finish
@@ -88,6 +88,12 @@ opens from the avatar on every tab.
     care team first". Its replies can include a button that opens Precision Nutrition, and the
     chat offers "Supplements for My Labs" once a report is uploaded, plus "My Score of N"
     (what the longevity score means) when there is a score. Needs the live AI (APP-09).
+  - **GLP-1 Test Kit (1 Dec 2026).** First in Precision Nutrition, with the box photo from
+    zyndio.com, "$200 per test" and its ten metabolic biomarkers (glucose, GSP, ApoB, LDL,
+    HDL, triglycerides, hs-CRP, ROM, creatinine, cystatin C, with estimated GFR). It is only
+    sold inside a 3, 6 or 12-month GLP-1 care programme (from $1,146), so the button opens
+    zyndio.com/glp1-test-kit to pick one instead of a "Buy" checkout. The companion knows the
+    kit but never recommends or doses a medication.
   - **Lab photo.** Lab upload keeps "Select Report" (PDF or image) first, as the client
     prefers, and adds "Take a photo instead" for a printed report (APP-05 camera).
 - Longevity score ring and Recovery tile only appear with their feature flag **and** a real
@@ -147,11 +153,10 @@ None of these can be finished in code alone.
 - DEXA webhook details and NAD+ lab API details (INT-05), including how the at-home NAD+ test
   kit results reach the app.
 - From the 19 Nov walkthrough:
-  - The **GLP-1 test kit** for Precision Nutrition: product photo, price and page link
-    (a membership: the patient picks tirzepatide or semaglutide and does four tests, one
-    each quarter). The client said they would send it that week or early the next.
-  - The **nine GLP-1 biomarkers** in the at-home blood test from Dr. She, and the API that
-    sends those results to the app, so they show on Biomarkers and reach the AI.
+  - ~~The GLP-1 test kit product photo, price and page link~~: received 1 Dec 2026 and in
+    the app.
+  - The API that sends the GLP-1 kit's results (its **ten metabolic biomarkers**, from
+    Dr. She's at-home blood test) to the app, so they show on Biomarkers and reach the AI.
   - Any further links the team wants in the app (they mentioned books). The team will review
     the build once more and send their final wish list before store submission.
 - Signed BAA before any real patient data, and before switching on AI lab extraction.

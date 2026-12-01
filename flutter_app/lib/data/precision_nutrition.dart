@@ -15,6 +15,11 @@ class NutritionProduct {
     required this.glyph,
     required this.tint,
     this.isTest = false,
+    this.priceSuffix = '',
+    this.details = const [],
+    this.checkoutNote = 'Free US shipping · Secure checkout by Stripe',
+    this.buyLabel,
+    this.footnote,
   });
 
   final String id;
@@ -33,8 +38,24 @@ class NutritionProduct {
   final ZyndioGlyph glyph;
   final ZyndioTint tint;
 
-  /// The at-home NAD+ test kit (a test, not a supplement).
+  /// An at-home test kit (GLP-1 or NAD+), not a supplement.
   final bool isTest;
+
+  /// Text after the price, e.g. ' per test'.
+  final String priceSuffix;
+
+  /// Extra lines for the details sheet (what is measured, how it is sold).
+  final List<String> details;
+
+  /// Shipping and checkout line on the details sheet.
+  final String checkoutNote;
+
+  /// Overrides the default "Buy on zyndio.com · price" button text, for a
+  /// product that is not sold on its own.
+  final String? buyLabel;
+
+  /// Overrides the default small print under the buy button.
+  final String? footnote;
 
   Uri get url => Uri.parse('https://www.zyndio.com$path');
 
@@ -42,11 +63,51 @@ class NutritionProduct {
   /// service (about 40–120 KB, versus up to 1.4 MB for the originals).
   String get imageUrl =>
       'https://www.zyndio.com/_next/image?url=%2Fsupplements%2F$image&w=640&q=75';
-  String get price => '\$$priceUsd.00';
+  String get price => '\$$priceUsd.00$priceSuffix';
 }
 
-/// The eight products, in the website's order. Prices in USD.
+/// The ten metabolic biomarkers in the GLP-1 Test Kit, as listed on
+/// zyndio.com/testtoplan. Estimated GFR is reported with the kidney markers.
+const List<String> glp1TestKitBiomarkers = [
+  'Glucose',
+  'GSP',
+  'ApoB',
+  'LDL',
+  'HDL',
+  'Triglycerides',
+  'hs-CRP',
+  'ROM',
+  'Creatinine',
+  'Cystatin C',
+];
+
+/// The GLP-1 Test Kit first (sent by the client on 1 Dec 2026), then the
+/// eight zyndio.com/supplements products in the website's order. Prices in USD.
 const List<NutritionProduct> precisionNutritionProducts = [
+  NutritionProduct(
+    id: 'glp1-test-kit',
+    name: 'GLP-1 Test Kit',
+    summary:
+        'Ten metabolic biomarkers from home: test your baseline, track your progress, and optimise with physician guidance.',
+    serving:
+        'At-home sample collection · Lab-processed results · One kit each quarter',
+    priceUsd: 200,
+    priceSuffix: ' per test',
+    path: '/glp1-test-kit',
+    image: 'glp1-test-kit.png',
+    glyph: ZyndioGlyph.labReport,
+    tint: ZyndioTint.blue,
+    isTest: true,
+    details: [
+      'Measures: Glucose, GSP, ApoB, LDL, HDL, triglycerides, hs-CRP, ROM, creatinine and cystatin C (with estimated GFR).',
+      'Part of a physician-led GLP-1 care programme: 1 kit over 3 months, 2 over 6 months or 4 over 12 months. Programmes from \$1,146 for 3 months.',
+    ],
+    checkoutNote:
+        'Sold within a GLP-1 care programme on zyndio.com, not on its own',
+    buyLabel: 'See care programmes on zyndio.com',
+    footnote:
+        'A result never chooses a medication or dose, and a prescription is never automatic. Your physician reviews it with you.',
+  ),
   NutritionProduct(
     id: 'nad',
     name: 'Vitality↑ NAD+ Optimization',
@@ -123,7 +184,8 @@ const List<NutritionProduct> precisionNutritionProducts = [
   NutritionProduct(
     id: 'd3-k2',
     name: 'D3 + K2',
-    summary: 'Vitamin D3 and vitamin K2 together, for bone and immune support.*',
+    summary:
+        'Vitamin D3 and vitamin K2 together, for bone and immune support.*',
     serving: '5,000 IU D3 + 100 mcg K2 per softgel · 180 softgels',
     priceUsd: 42,
     path: '/d3-k2',
@@ -171,6 +233,8 @@ String precisionNutritionAiContext() {
         'These are over-the-counter wellness supplements, not treatment. Never claim a product treats, cures or prevents a condition, and never suggest a dose beyond the label serving. Tell the user to check with their care team before starting anything new, especially if they take medication or are on a GLP-1 therapy.')
     ..writeln(
         'The at-home NAD+ test kit measures NAD+ levels; suggest it when NAD+ status is unknown.')
+    ..writeln(
+        'The GLP-1 Test Kit measures ${glp1TestKitBiomarkers.length} metabolic biomarkers (${glp1TestKitBiomarkers.join(', ')}). It is sold only within a physician-led GLP-1 care programme, one kit each quarter. Mention it when the user asks about GLP-1 care or tracking these markers. Never recommend, compare or dose a GLP-1 medication: medication decisions belong to their physician.')
     ..writeln(
         'When you recommend any of these, add the navigate_to_supplements CTA so the user can see them in the app.')
     ..writeln('Catalogue:');

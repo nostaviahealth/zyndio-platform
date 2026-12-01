@@ -79,7 +79,7 @@ class CareScreen extends ConsumerWidget {
           icon: LucideIcons.pill,
           tint: ZyndioTint.amber,
           title: 'Precision Nutrition',
-          subtitle: 'NAD+ test kit and supplements from Zyndio.',
+          subtitle: 'GLP-1 and NAD+ test kits and supplements from Zyndio.',
           onTap: () => context.pushNamed('supplements'),
         ),
         const SizedBox(height: 12),

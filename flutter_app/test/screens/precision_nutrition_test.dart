@@ -44,9 +44,9 @@ void main() {
   }
 
   group('Precision Nutrition catalogue', () {
-    test('has the eight zyndio.com products with unique ids and pages', () {
-      expect(precisionNutritionProducts, hasLength(8));
-      expect(precisionNutritionProducts.map((p) => p.id).toSet(), hasLength(8));
+    test('has the GLP-1 kit and the eight zyndio.com products, unique ids', () {
+      expect(precisionNutritionProducts, hasLength(9));
+      expect(precisionNutritionProducts.map((p) => p.id).toSet(), hasLength(9));
       for (final p in precisionNutritionProducts) {
         expect(p.url.host, 'www.zyndio.com');
         expect(p.url.scheme, 'https');
@@ -56,9 +56,28 @@ void main() {
         expect(img.queryParameters['url'], '/supplements/${p.image}');
         expect(img.queryParameters['w'], '640');
       }
-      expect(precisionNutritionProducts.map((p) => p.image).toSet(),
-          hasLength(8));
-      expect(precisionNutritionProducts.where((p) => p.isTest), hasLength(1));
+      expect(
+          precisionNutritionProducts.map((p) => p.image).toSet(), hasLength(9));
+      expect(precisionNutritionProducts.where((p) => p.isTest).map((p) => p.id),
+          ['glp1-test-kit', 'nad-kit']);
+    });
+
+    test('GLP-1 kit lists its ten biomarkers and is sold per test', () {
+      final kit = precisionNutritionProducts.first;
+      expect(kit.id, 'glp1-test-kit');
+      expect(glp1TestKitBiomarkers, hasLength(10));
+      expect(kit.price, '\$200.00 per test');
+      expect(kit.url, Uri.parse('https://www.zyndio.com/glp1-test-kit'));
+      for (final m in ['Glucose', 'ApoB', 'hs-CRP', 'Cystatin C']) {
+        expect(glp1TestKitBiomarkers, contains(m));
+      }
+    });
+
+    test('companion context names the GLP-1 kit and keeps medication out', () {
+      final ctx = precisionNutritionAiContext();
+      expect(ctx, contains('GLP-1 Test Kit (test kit, \$200.00 per test)'));
+      expect(
+          ctx, contains('Never recommend, compare or dose a GLP-1 medication'));
     });
   });
 
@@ -86,6 +105,24 @@ void main() {
       expect(opened, [Uri.parse('https://www.zyndio.com/mitoaid')]);
     });
 
+    testWidgets('the GLP-1 kit sheet shows the programme and opens its page',
+        (tester) async {
+      await pump(tester, const PrecisionNutritionScreen());
+      await tester.scrollUntilVisible(find.text('GLP-1 Test Kit'), 200);
+      await tester.tap(find.text('GLP-1 Test Kit'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('cystatin C'), findsOneWidget);
+      expect(find.textContaining('Programmes from \$1,146'), findsOneWidget);
+      expect(find.textContaining('a prescription is never automatic'),
+          findsOneWidget);
+      final cta = find.text('See care programmes on zyndio.com');
+      await tester.ensureVisible(cta);
+      await tester.pumpAndSettle();
+      await tester.tap(cta);
+      await tester.pumpAndSettle();
+      expect(opened, [Uri.parse('https://www.zyndio.com/glp1-test-kit')]);
+    });
+
     testWidgets('a link that fails to open says so', (tester) async {
       openResult = false;
       await pump(tester, const PrecisionNutritionScreen());
@@ -96,7 +133,8 @@ void main() {
       await tester.tap(visit);
       await tester.pump();
       expect(opened, [ZyndioLinks.supplements]);
-      expect(find.textContaining("Couldn't open www.zyndio.com"), findsOneWidget);
+      expect(
+          find.textContaining("Couldn't open www.zyndio.com"), findsOneWidget);
     });
   });
 
