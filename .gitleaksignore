@@ -18,3 +18,13 @@
 9e58c077275ba04365aa3ce9d06ce9a145823bad:flutter_app/lib/services/notification_permission_prompt.dart:generic-api-key:22
 #  - a fictional pgTAP fixture value ("zpt_fixture_a1") on c2-outcomes-engine:
 ebbed40fca55f1a91088d39ead94c877c02b6cef:supabase/tests/777_c2_outcomes_engine_and_dexa.sql:generic-api-key:126
+
+# NOT a false positive, but not a private secret either: the Supabase *anon*
+# (public) key for the development project, which by design ships inside every
+# app build and is protected by row-level security. It was hard-coded in the
+# release workflow in already-pushed commit 204c74d on main, which cannot be
+# rewritten (no force-push). The workflow now reads it from the
+# SUPABASE_ANON_KEY repository secret (e7436cf), so the current tree has no
+# finding. Scoped to that one commit, file and line. Never add a service_role key here.
+204c74d941cda9b9dc6e12f56cba3e94da7ee9b5:.github/workflows/build-mobile-release.yml:jwt:54
+204c74d941cda9b9dc6e12f56cba3e94da7ee9b5:.github/workflows/build-mobile-release.yml:jwt:131
