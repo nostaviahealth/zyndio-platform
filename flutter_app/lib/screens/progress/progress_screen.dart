@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -448,61 +447,107 @@ class _ScanCard extends StatelessWidget {
   }
 }
 
-/// A front-view body silhouette with a DEXA-style heat gradient (cool blue at
+/// One cubic segment of an outline: two control points and the end point, in
+/// figure units (x as a fraction of the width from the centre line, y as a
+/// fraction of the height).
+class _Seg {
+  const _Seg(this.c1x, this.c1y, this.c2x, this.c2y, this.x, this.y);
+  final double c1x, c1y, c2x, c2y, x, y;
+}
+
+/// Right half of the head-to-foot outline, from the right of the neck down the
+/// outside of the body and back up the inside of the leg to the crotch. The
+/// left half is its mirror image.
+const _bodyStart = (0.045, 0.112);
+const List<_Seg> _bodyRight = [
+  _Seg(0.045, 0.125, 0.048, 0.138, 0.050, 0.145), // neck
+  _Seg(0.070, 0.158, 0.170, 0.160, 0.215, 0.176), // trapezius to shoulder
+  _Seg(0.238, 0.184, 0.247, 0.198, 0.245, 0.215), // shoulder cap
+  _Seg(0.243, 0.240, 0.215, 0.262, 0.205, 0.285), // under the arm
+  _Seg(0.200, 0.330, 0.166, 0.370, 0.166, 0.405), // ribs to waist
+  _Seg(0.166, 0.440, 0.210, 0.462, 0.214, 0.500), // waist to hip
+  _Seg(0.222, 0.560, 0.172, 0.650, 0.150, 0.715), // outer thigh to knee
+  _Seg(0.143, 0.748, 0.166, 0.770, 0.162, 0.800), // knee to calf
+  _Seg(0.160, 0.855, 0.112, 0.890, 0.100, 0.935), // calf to ankle
+  _Seg(0.108, 0.958, 0.152, 0.968, 0.150, 0.990), // top of the foot
+  _Seg(0.150, 1.000, 0.062, 1.000, 0.046, 0.995), // sole
+  _Seg(0.040, 0.970, 0.056, 0.950, 0.055, 0.930), // inner ankle
+  _Seg(0.062, 0.860, 0.040, 0.780, 0.046, 0.720), // inner calf to knee
+  _Seg(0.050, 0.640, 0.030, 0.540, 0.000, 0.530), // inner thigh to crotch
+];
+
+/// The right arm, closed: deltoid, upper arm, elbow, forearm, hand and back up
+/// the inside to the armpit. It hangs a little away from the waist.
+const _armStart = (0.205, 0.175);
+const List<_Seg> _armRight = [
+  _Seg(0.262, 0.172, 0.292, 0.200, 0.290, 0.235), // deltoid
+  _Seg(0.290, 0.280, 0.305, 0.330, 0.305, 0.375), // upper arm to elbow
+  _Seg(0.310, 0.420, 0.330, 0.460, 0.325, 0.500), // forearm to wrist
+  _Seg(0.336, 0.530, 0.336, 0.565, 0.315, 0.578), // outer hand
+  _Seg(0.300, 0.590, 0.272, 0.584, 0.268, 0.560), // fingertips
+  _Seg(0.268, 0.540, 0.278, 0.520, 0.278, 0.500), // inner hand to wrist
+  _Seg(0.272, 0.460, 0.248, 0.420, 0.248, 0.380), // inner forearm
+  _Seg(0.250, 0.330, 0.233, 0.290, 0.225, 0.270), // inner upper arm
+  _Seg(0.215, 0.240, 0.200, 0.200, 0.205, 0.175), // armpit to shoulder
+];
+
+/// A front-view human silhouette with a DEXA-style heat gradient (cool blue at
 /// the extremities, violet to rose through the core), standing in for the
 /// mockup's scan imagery. Decorative only; it does not encode any values.
 class _BodyScanPainter extends CustomPainter {
   const _BodyScanPainter();
 
-  @override
-  void paint(Canvas canvas, Size size) {
+  /// The full body outline (head, torso and legs, both arms) for [size].
+  static Path silhouette(Size size) {
     final w = size.width;
     final h = size.height;
     final cx = w / 2;
-    double y(double f) => h * f;
+    Offset at(double x, double y) => Offset(cx + x * w, y * h);
 
-    final body = Path()
-      // Head and neck.
-      ..addOval(Rect.fromCircle(center: Offset(cx, y(0.075)), radius: w * 0.13))
-      ..addRRect(RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset(cx, y(0.155)), width: w * 0.12, height: y(0.05)),
-          const Radius.circular(4)));
-    // Torso: shoulders to waist to hips.
-    body.addPath(
-      Path()
-        ..moveTo(cx - w * 0.30, y(0.19))
-        ..quadraticBezierTo(cx, y(0.165), cx + w * 0.30, y(0.19))
-        ..quadraticBezierTo(cx + w * 0.31, y(0.33), cx + w * 0.20, y(0.47))
-        ..quadraticBezierTo(cx + w * 0.25, y(0.55), cx + w * 0.23, y(0.60))
-        ..lineTo(cx - w * 0.23, y(0.60))
-        ..quadraticBezierTo(cx - w * 0.25, y(0.55), cx - w * 0.20, y(0.47))
-        ..quadraticBezierTo(cx - w * 0.31, y(0.33), cx - w * 0.30, y(0.19))
-        ..close(),
-      Offset.zero,
-    );
-    // Arms (slightly angled out) and legs.
-    void limb(Offset top, Offset bottom, double width) {
-      final dir = bottom - top;
-      final len = dir.distance;
-      // A capsule along +y, rotated so it points from top to bottom.
-      final angle = math.atan2(dir.dy, dir.dx) - math.pi / 2;
-      final m = Matrix4.identity()
-        ..translateByDouble(top.dx, top.dy, 0, 1)
-        ..rotateZ(angle);
-      body.addPath(
-        Path()
-          ..addRRect(RRect.fromRectAndRadius(
-              Rect.fromLTWH(-width / 2, 0, width, len), Radius.circular(width / 2))),
-        Offset.zero,
-        matrix4: m.storage,
-      );
+    void cubic(Path p, Offset c1, Offset c2, Offset end) =>
+        p.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, end.dx, end.dy);
+
+    // Torso and legs: down the right side, then the same segments reversed
+    // and mirrored back up the left side.
+    final body = Path();
+    final s = at(_bodyStart.$1, _bodyStart.$2);
+    body.moveTo(s.dx, s.dy);
+    for (final g in _bodyRight) {
+      cubic(body, at(g.c1x, g.c1y), at(g.c2x, g.c2y), at(g.x, g.y));
     }
+    for (var i = _bodyRight.length - 1; i >= 0; i--) {
+      final g = _bodyRight[i];
+      final (px, py) = i == 0 ? _bodyStart : (_bodyRight[i - 1].x, _bodyRight[i - 1].y);
+      cubic(body, at(-g.c2x, g.c2y), at(-g.c1x, g.c1y), at(-px, py));
+    }
+    body.close();
 
-    limb(Offset(cx - w * 0.29, y(0.20)), Offset(cx - w * 0.42, y(0.58)), w * 0.12);
-    limb(Offset(cx + w * 0.29, y(0.20)), Offset(cx + w * 0.42, y(0.58)), w * 0.12);
-    limb(Offset(cx - w * 0.12, y(0.58)), Offset(cx - w * 0.15, y(0.99)), w * 0.17);
-    limb(Offset(cx + w * 0.12, y(0.58)), Offset(cx + w * 0.15, y(0.99)), w * 0.17);
+    // Head: a slightly tall oval above the neck.
+    var figure = Path.combine(
+      PathOperation.union,
+      body,
+      Path()..addOval(Rect.fromCenter(center: at(0, 0.066), width: w * 0.21, height: h * 0.124)),
+    );
 
+    // Arms, right then mirrored left.
+    for (final side in const [1.0, -1.0]) {
+      final arm = Path();
+      final a = at(side * _armStart.$1, _armStart.$2);
+      arm.moveTo(a.dx, a.dy);
+      for (final g in _armRight) {
+        cubic(arm, at(side * g.c1x, g.c1y), at(side * g.c2x, g.c2y), at(side * g.x, g.y));
+      }
+      arm.close();
+      // A true union: the arm overlaps the shoulder and winds the other way,
+      // so simply adding it would punch a hole where they overlap.
+      figure = Path.combine(PathOperation.union, figure, arm);
+    }
+    return figure;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final body = silhouette(size);
     final heat = Paint()
       ..shader = const RadialGradient(
         center: Alignment(0, -0.05),
