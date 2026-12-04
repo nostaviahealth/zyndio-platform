@@ -1,6 +1,6 @@
 # Zyndio — project status
 
-**Last updated:** 1 December 2026 (GLP-1 Test Kit added to Precision Nutrition from the client's box art and zyndio.com/testtoplan; earlier, 21 Nov: 19 Nov Android walkthrough changes: DEXA booking and merch store links, Appearance setting with the ambassador dark look, AI supplement suggestions from blood work, lab photo; earlier: PRD added to repo, all 6 pgTAP CI suites fixed, Portal & App routes/buttons wired up, `R-AUTH-M8` proxy guard & `docs/COMPLIANCE_SECURITY_PACK.md` completed).
+**Last updated:** 3 December 2026 (production-blocker fixes: AI provider gated behind `AI_PROVIDER_ENABLED` until a BAA, demo login impossible in store builds, signed store release workflow, RevenueCat webhook gateway fix, proxy worker env fix, staff and patient invite emails, server-side push sender, foreign-template legal text removed; earlier, 1 Dec: GLP-1 Test Kit added to Precision Nutrition from the client's box art and zyndio.com/testtoplan; earlier, 21 Nov: 19 Nov Android walkthrough changes: DEXA booking and merch store links, Appearance setting with the ambassador dark look, AI supplement suggestions from blood work, lab photo; earlier: PRD added to repo, all 6 pgTAP CI suites fixed, Portal & App routes/buttons wired up, `R-AUTH-M8` proxy guard & `docs/COMPLIANCE_SECURITY_PACK.md` completed).
 
 Read this first when you pick the project up. It says what is built, what is left, and what is
 waiting on someone outside the code. Update it in the same pull request whenever you finish
@@ -36,12 +36,12 @@ opens from the avatar on every tab.
 | APP-02 | Consent and onboarding: terms, privacy notice, consent text, each stored with version and timestamp | Done, text is placeholder | Versioned consents table. **Final legal text from Zyndio is still needed** (screens say "placeholder text"). |
 | APP-03 | Separate, revocable authorisation to share outcomes with the body composition partner | Done | Settings → Privacy and sharing → Partner outcomes sharing. Revoking stops future deliveries. |
 | APP-04 | Profile: name, date of birth, sex at birth, height, units | Done | Onboarding profile step and Edit profile. |
-| APP-05 | Lab upload by camera, image or PDF, multi-page; shows extracted values; flags name/DOB mismatch | Built, not live | AI extraction is **off** unless `LAB_AI_EXTRACTION_ENABLED=true` and a key is set; no BAA yet. Manual entry works. |
+| APP-05 | Lab upload by camera, image or PDF, multi-page; shows extracted values; flags name/DOB mismatch | Built, not live | AI extraction is **off** unless `AI_PROVIDER_ENABLED=true` (the BAA gate), `LAB_AI_EXTRACTION_ENABLED=true` and a key are all set; no BAA yet. Manual entry works. |
 | APP-06 | Biomarker views: trend graph, single-marker history, change since baseline, ranges, bounded alert wording | Done | Uses default ranges until Zyndio supplies its own (POR-05). |
 | APP-07 | Connect, view status of and disconnect Apple Health / Health Connect, per-type permissions | Done | Daily wearable upload to `wearable_daily`. |
 | APP-08 | Food logging by photo or text | Done | "Food log" row on Today. |
 | APP-09 | AI companion within Zyndio's boundaries; clinical questions route to the care team; emergency language shows guidance and alerts the escalation contact | Built, not live | Server routing and escalations exist. **Zyndio's escalation contacts and companion tone are not configured.** |
-| APP-10 | Push notifications with no health information in the visible text | Done | Every local and push notification shows fixed neutral text. Push needs Firebase/APNs set up on the hosted project. |
+| APP-10 | Push notifications with no health information in the visible text | Built, not live | Every local and push notification shows fixed neutral text. Server sender: `notification_outbox` rows of type `patient_push` go out through FCM (`_shared/pushSender.ts`). Needs the Firebase project, APNs key and `FCM_SERVICE_ACCOUNT_JSON` ([SUPABASE-SETUP.md](./SUPABASE-SETUP.md#deploy-checklist--push-notifications-app-10)). **Which care events send a push is still to be decided.** |
 | APP-11 | In-app account deletion request with wording on records Zyndio must keep | Done | Settings → Delete account. |
 | APP-12 | No old-brand string anywhere | Done, enforced | `scripts/leak-scan.sh` in CI. See the rule in [CLAUDE.md](./CLAUDE.md). |
 | APP-13 | Body composition view: baseline vs follow-up, fat, lean, visceral trends | Done | Progress tab, report-style DEXA view. Real data needs the partner scan feed (INT-05). |
@@ -159,11 +159,12 @@ None of these can be finished in code alone.
     Dr. She's at-home blood test) to the app, so they show on Biomarkers and reach the AI.
   - Any further links the team wants in the app (they mentioned books). The team will review
     the build once more and send their final wish list before store submission.
-- Signed BAA before any real patient data, and before switching on AI lab extraction.
+- Signed BAA before any real patient data, and before setting `AI_PROVIDER_ENABLED=true` on production.
+- Zyndio's patient support email address (store builds refuse to build without `SUPPORT_EMAIL`).
 
 **Accounts and hosting**
 - A hosted Supabase project (staging, then production in a US region) with its URL and keys.
-- Apple Developer account (iOS `DEVELOPMENT_TEAM` is empty) and Google Play account.
+- Apple Developer account and an App Store Connect API key (`APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64` secrets), and a Google Play account with an upload keystore (`ANDROID_KEYSTORE_BASE64` and the `KEYSTORE_*` secrets). Store builds run `build-mobile-release.yml` with purpose `store`; the iOS signing path has not run yet because there is no Apple account.
 - SMTP login for a mailbox on Zyndio's domain that supports port 465, for the sign-in code
   emails (APP-01).
 - Firebase / APNs for push, a valid RevenueCat key (the current one is rejected), DNS for
@@ -176,7 +177,7 @@ None of these can be finished in code alone.
    [docs/RISKS.md](./docs/RISKS.md).
 2. Fix or formally accept risk **R-AUTH-M8**: a direct Auth password update skips the
    blocklist and audit. Fix before any real patient data.
-3. Build and sign iOS and Android release builds, then submit to the stores.
+3. Run **Build Mobile Release** with purpose `store` (demo off, real keys and signing required), then submit to the stores.
 4. Run the full journey against staging with fictional data: invite → consent → wearable →
    lab upload → bound scan → physician plan → milestone → reviewed outcome.
 5. Independent review and UI approval of the combined `main`.

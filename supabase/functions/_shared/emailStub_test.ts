@@ -1,4 +1,4 @@
-import { assertEquals, assertExists } from 'https://deno.land/std@0.168.0/testing/asserts.ts'
+import { assert, assertEquals, assertExists } from 'https://deno.land/std@0.168.0/testing/asserts.ts'
 import { deliverNotification, redactSentPayload, sendNotificationStub, stubLogLine } from './emailStub.ts'
 
 Deno.test('stubLogLine names the template and recipient, nothing else', () => {
@@ -137,7 +137,7 @@ Deno.test('deliverNotification: no SMTP secrets falls back to the stub', async (
 
 Deno.test('deliverNotification: types without a template stay on the stub even with SMTP set', async () => {
   const { admin, updates } = fakeAdmin()
-  const status = await deliverNotification(admin, { id: 'r', userId: 'u', type: 'invite', payload: { token: 't' } }, {
+  const status = await deliverNotification(admin, { id: 'r', userId: 'u', type: 'verify_email', payload: { token: 't' } }, {
     env: smtpEnv,
     send: async () => {
       throw new Error('should not send')
@@ -145,4 +145,48 @@ Deno.test('deliverNotification: types without a template stay on the stub even w
   })
   assertEquals(status, 'sent_stub')
   assertEquals(updates[0].status, 'sent_stub')
+})
+
+const FICTIONAL_INVITE_TOKEN = 'cd'.repeat(32)
+const inviteRow = { id: 'row-i', userId: 'user-i', type: 'invite', payload: { email: 'sam.lee@example.test', token: FICTIONAL_INVITE_TOKEN } }
+
+Deno.test('deliverNotification: a staff invite is emailed with the ADMIN_ORIGIN link, then redacted', async () => {
+  const { admin, updates } = fakeAdmin()
+  const sent: Array<{ to: string; text: string }> = []
+  const env = { get: (k: string) => (k === 'ADMIN_ORIGIN' ? 'https://portal.example.test' : smtpEnv.get(k)) }
+  const status = await deliverNotification(admin, inviteRow, {
+    env,
+    send: async (_cfg, m) => {
+      sent.push({ to: m.to, text: m.text })
+    },
+  })
+  assertEquals(status, 'sent')
+  assertEquals(sent[0].to, 'sam.lee@example.test')
+  assert(sent[0].text.includes(`https://portal.example.test/#/admin/invite/${FICTIONAL_INVITE_TOKEN}`))
+  assertEquals((updates[0].payload as Record<string, unknown>).token, null)
+})
+
+Deno.test('deliverNotification: a staff invite without ADMIN_ORIGIN is not sent (no link to give)', async () => {
+  const { admin, updates } = fakeAdmin()
+  const status = await deliverNotification(admin, inviteRow, {
+    env: smtpEnv,
+    send: async () => {
+      throw new Error('should not send')
+    },
+  })
+  assertEquals(status, 'sent_stub')
+  assertEquals(updates[0].status, 'sent_stub')
+})
+
+Deno.test('deliverNotification: a patient enrolment invite is emailed to the payload address', async () => {
+  const { admin } = fakeAdmin()
+  const sent: string[] = []
+  const status = await deliverNotification(admin, { id: 'row-p', userId: 'user-p', type: 'patient_invite', payload: { email: 'jordan.rivera@example.test', invite_id: 'inv-1' } }, {
+    env: smtpEnv,
+    send: async (_cfg, m) => {
+      sent.push(m.to)
+    },
+  })
+  assertEquals(status, 'sent')
+  assertEquals(sent, ['jordan.rivera@example.test'])
 })

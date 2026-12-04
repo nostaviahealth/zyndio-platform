@@ -35,6 +35,8 @@ jobs:
               - 'scripts/check-auth-external-disabled.sh'
               - 'scripts/leak-scan.sh'
               - 'scripts/test-leak-scan.sh'
+              - 'scripts/write-release-dart-defines.sh'
+              - '.github/workflows/build-mobile-release.yml'
 
   flutter:
     needs: changes
@@ -296,6 +298,9 @@ jobs:
 
       - name: No external script/style hosts in index.html (TC-032, Tailwind/React/fonts are bundled)
         run: python3 scripts/check-no-external-web-assets.py index.html space/index.html
+
+      - name: Release dart-defines self-test (store builds never carry the demo or placeholder keys)
+        run: bash scripts/test-write-release-dart-defines.sh
 
       - name: Install gitleaks
         run: |

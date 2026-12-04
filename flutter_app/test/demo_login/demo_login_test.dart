@@ -24,14 +24,26 @@ void main() {
     expect(kDemoLoginEnabled, isFalse);
   });
 
-  test('the switch is gated on the compile-time DEMO_LOGIN define', () {
+  test('the switch is gated on the compile-time DEMO_LOGIN define and never on in a store build', () {
     final src = File('lib/demo_login/demo_login.dart').readAsStringSync();
     expect(
       src.contains("const bool _demoLoginDefine = bool.fromEnvironment('DEMO_LOGIN', defaultValue: false);") &&
-          src.contains('const bool kDemoLoginEnabled = _demoLoginDefine;'),
+          src.contains("const bool kStoreBuild = bool.fromEnvironment('STORE_BUILD', defaultValue: false);") &&
+          src.contains('const bool kDemoLoginEnabled = _demoLoginDefine && !kStoreBuild;'),
       isTrue,
-      reason: 'kDemoLoginEnabled must stay gated on _demoLoginDefine',
+      reason: 'kDemoLoginEnabled must stay gated on _demoLoginDefine and off in STORE_BUILD builds',
     );
+  });
+
+  test('the release workflow writes its defines through the purpose-aware script', () {
+    final wf = File('../.github/workflows/build-mobile-release.yml').readAsStringSync();
+    expect(wf.contains('scripts/write-release-dart-defines.sh "\$PURPOSE"'), isTrue);
+    expect(RegExp(r'"DEMO_LOGIN":\s*true').hasMatch(wf), isFalse,
+        reason: 'the release workflow must not hard-code the demo on');
+    expect(wf.contains('example-revenuecat'), isFalse,
+        reason: 'the release workflow must not ship placeholder RevenueCat keys');
+    final script = File('../scripts/write-release-dart-defines.sh').readAsStringSync();
+    expect(script.contains('STORE_BUILD: \$store'), isTrue);
   });
 
   test('the sign-in button and sign-out hook are both behind kDemoLoginEnabled', () {

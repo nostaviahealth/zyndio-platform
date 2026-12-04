@@ -4,7 +4,7 @@
 // tested STUB sender" - is actually exercised end to end, not just a row
 // sitting at status='pending' forever.
 import { SupabaseClient } from 'npm:@supabase/supabase-js@2.118.0'
-import { renderNotificationEmail } from './emailTemplates.ts'
+import { TEMPLATED_TYPES, renderNotificationEmail } from './emailTemplates.ts'
 import { type MailMessage, type SmtpConfig, SmtpError, sendMail, smtpConfigFromEnv } from './smtpMailer.ts'
 
 export interface OutboxRow {
@@ -77,7 +77,13 @@ export async function deliverNotification(
   deps: DeliveryDeps = defaultDeliveryDeps,
 ): Promise<'sent' | 'failed' | 'sent_stub'> {
   const cfg = smtpConfigFromEnv(deps.env)
-  const email = renderNotificationEmail(row.type, row.payload)
+  const adminOrigin = deps.env.get('ADMIN_ORIGIN') || deps.env.get('SITE_URL') || null
+  const email = renderNotificationEmail(row.type, row.payload, { adminOrigin })
+  if (cfg && !email && TEMPLATED_TYPES.has(row.type)) {
+    // SMTP is live but this email can't be built (e.g. a staff invite with no
+    // ADMIN_ORIGIN to link to). Say so instead of quietly "sending" a stub.
+    console.error('email delivery failed', { type: row.type, reason: 'template_unrenderable' })
+  }
   if (!cfg || !email) {
     await sendNotificationStub(admin, row)
     return 'sent_stub'

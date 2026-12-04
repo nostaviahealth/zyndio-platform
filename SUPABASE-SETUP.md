@@ -128,13 +128,65 @@ emails to them. Until the SMTP secrets below are set, nothing is sent (the code 
 
 The code system itself is unchanged: 10-minute expiry, single use, 5 wrong tries lock the
 account for 15 minutes, and a per-IP failure throttle. The email goes out after the response
-is sent, so response timing still doesn't reveal which emails are enrolled. Only the sign-in
-code has a real template so far; invite, email-verification and password-reset rows still use
-the logged stub.
+is sent, so response timing still doesn't reveal which emails are enrolled.
+
+Real templates: the sign-in code, the **patient enrolment invite** (install the app, sign in
+with this email) and the **care-team (staff) invite**. The staff invite links to
+`<ADMIN_ORIGIN>/#/admin/invite/<token>`, so also set
+`supabase secrets set ADMIN_ORIGIN=https://<deployed admin portal>`; without it staff invites
+are not sent (the function logs `template_unrenderable`). Email-verification, password-reset
+and email-change rows still use the logged stub: they belong to the password sign-up flow,
+which is off.
+
+The admin portal's own "Forgot password" uses Supabase Auth's built-in email, not this outbox.
+On the hosted project set **Authentication → SMTP** to the same mailbox, and set
+**Authentication → URL configuration** (Site URL = the admin portal origin, redirect URL
+`<admin origin>/#/admin/reset-password`). `supabase/config.toml` only covers the local stack.
+
+## Deploy checklist — AI provider (Gemini) and the BAA
+
+No patient data reaches the AI provider unless **both** secrets are set:
+
+```bash
+supabase secrets set GEMINI_API_KEY=<key> AI_PROVIDER_ENABLED=true
+```
+
+`AI_PROVIDER_ENABLED=true` is the BAA gate: on the production project set it only once a
+signed BAA covers the provider. Dev/staging projects with fictional data only may set it to
+try the AI features. Without it the companion, food analysis, memory and lab extraction
+answer `503 ai_provider_disabled` and never call the provider. Lab extraction additionally
+needs `LAB_AI_EXTRACTION_ENABLED=true` (optional: `LAB_EXTRACTION_MODEL`,
+`LAB_CONFIDENCE_THRESHOLD`). The per-clinic kill switch in
+[docs/ops/ai-kill-switch.md](./docs/ops/ai-kill-switch.md) still applies on top.
+
+## Deploy checklist — push notifications (APP-10)
+
+1. Create a Firebase project, add the iOS (`com.zyndio.app`) and Android (`com.zyndio.app`)
+   apps, upload the **APNs auth key** under Cloud Messaging, and put
+   `GoogleService-Info.plist` / `google-services.json` in the app (not in the repo).
+2. Create a service account key with the *Firebase Cloud Messaging API Admin* role and set it:
+   `supabase secrets set FCM_SERVICE_ACCOUNT_JSON="$(base64 < key.json)"`.
+3. Redeploy `process-outbox`. Anything that should notify a patient inserts a
+   `notification_outbox` row with `type = 'patient_push'` and `user_id` = the patient; the
+   push always shows the fixed neutral text "You have a new update in the Zyndio app."
+   Without the secret, push rows end as `sent_stub`.
+4. Set `aps-environment` to `production` in `ios/Runner/Runner.entitlements` for App Store
+   builds.
+
+## Deploy checklist — other Edge Function secrets
+
+| Secret | Needed for |
+|---|---|
+| `JWT_SECRET` | `process-outbox` verifies the service-role JWT itself (TC-011) |
+| `PARTNER_API_TOKEN` or `OUTCOMES_PARTNER_API_KEY`, `PARTNER_ORG_ID` or `OUTCOMES_PARTNER_ORG_ID`, `OUTCOMES_PARTNER_SECRET` | `treatment-events`, `outcomes-sandbox` |
+| `ZYNDIO_DEFAULT_ORG_ID` | default clinic for enrolment |
+| `TELEHEALTH_ADAPTER`, `TELEHEALTH_LIVE_ALLOW` | telehealth connector (leave unset until a partner is live) |
+| `WEBHOOKS_ALLOW_LOCAL_RECEIVERS` | **must stay unset in production** |
 
 ## Deploy checklist — client IP behind the Cloudflare proxy
 
-If an environment's apps reach Supabase through `supabase/proxy-worker.js`,
+If an environment's apps reach Supabase through `supabase/proxy-worker.js`, set the Worker's
+`SUPABASE_URL` variable in Cloudflare (the Worker answers 500 without it), and
 set `supabase secrets set TRUSTED_PROXY_HOPS=1` so per-IP rate limits key on the
 visitor rather than the worker. Leave it unset when apps call Supabase directly.
 See [docs/RISKS.md § R-CLIENT-IP](./docs/RISKS.md).

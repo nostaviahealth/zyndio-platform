@@ -41,9 +41,9 @@ This pack consolidates the technical compliance, security architecture, clinical
 |---|---|---|---|
 | **Supabase (AWS US Region)** | Primary Postgres DB, Auth, Edge Functions, Storage | Full ePHI (encrypted AES-256 at rest, TLS 1.2+ in transit) | HIPAA Plan + Signed BAA required before production launch |
 | **Cloudflare** | DNS & Reverse Proxy (`supabase/proxy-worker.js`) | In-transit TLS termination | Zero payload caching; `TRUSTED_PROXY_HOPS=1` |
-| **Google Cloud / Gemini API** | AI Lab OCR (`lab-ocr`), Food Photo Analysis (`analyze-food`), AI Companion (`ai-chat`) | Lab PDFs, meal photos, chat prompts | Gated by `LAB_AI_EXTRACTION_ENABLED` and `public.ai_feature_switches` (`Clause 9.2`). **Default OFF** until BAA is signed |
-| **Firebase / APNs** | Push Notification Transport (`send-push`) | **Zero PHI** (`APP-10`) | Payload text is strictly hardcoded to neutral text (`"You have a new update in Zyndio."`) |
-| **RevenueCat** | Subscription & Entitlement Webhook (`revenuecat-webhook`) | Pseudonymous User UUID only | HMAC / Secret header validation + idempotent event ordering (`public.apply_revenuecat_event`) |
+| **Google Cloud / Gemini API** | AI Lab OCR (`lab-ocr`), Food Photo Analysis (`analyze-food`), AI Companion (`ai-chat`) | Lab PDFs, meal photos, chat prompts | Gated by `AI_PROVIDER_ENABLED` (no call to the provider unless it is exactly `true`; set only once the BAA is signed), then `LAB_AI_EXTRACTION_ENABLED` for lab extraction and `public.ai_feature_switches` (`Clause 9.2`). **Default OFF** until BAA is signed |
+| **Firebase / APNs** | Push Notification Transport (`process-outbox` → `_shared/pushSender.ts`, FCM HTTP v1) | **Zero PHI** (`APP-10`) | Payload text is strictly hardcoded to neutral text (`"You have a new update in Zyndio."`) |
+| **RevenueCat** | Subscription & Entitlement Webhook (`handle-revenuecat-webhook`, gateway JWT check off; the handler checks `REVENUECAT_WEBHOOK_AUTH`) | Pseudonymous User UUID only | HMAC / Secret header validation + idempotent event ordering (`public.apply_revenuecat_event`) |
 
 ---
 

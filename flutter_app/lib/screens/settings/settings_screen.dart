@@ -10,6 +10,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../config/support_contact.dart';
 import '../../config/theme.dart';
 import '../../demo_login/demo_login.dart';
 import '../../providers/auth_provider.dart';
@@ -166,12 +167,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   subtitle: 'Answers to common questions',
                   onTap: () => context.push('/settings/help'),
                 ),
-                _Row(
-                  icon: LucideIcons.mail,
-                  title: 'Contact support',
-                  subtitle: 'For app questions. Clinical questions go to your care team.',
-                  onTap: () => _sendEmail('support@zyndio.example', 'Support request'),
-                ),
+                if (kSupportEmailConfigured)
+                  _Row(
+                    icon: LucideIcons.mail,
+                    title: 'Contact support',
+                    subtitle: 'For app questions. Clinical questions go to your care team.',
+                    onTap: () => _sendEmail(kSupportEmail, 'Support request'),
+                  ),
                 _Row(
                   icon: LucideIcons.scale,
                   title: 'Open source licences',

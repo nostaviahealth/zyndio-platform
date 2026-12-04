@@ -5,6 +5,7 @@ import { decideIntelligenceAccess, loadIntelligenceCallerFacts } from '../_share
 import { consumeIntelligenceBudget, rateLimitedHeaders } from '../_shared/intelligenceRateLimit.ts'
 import { INVALID_BODY_ERROR, readIntelligenceBody } from '../_shared/intelligenceBody.ts'
 import { AI_FEATURE_DISABLED_ERROR, aiFeatureAllowed, normaliseAiFeature } from '../_shared/aiFeatureSwitch.ts'
+import { aiProviderKey } from '../_shared/aiProvider.ts'
 import { buildProviderRequest, providerFailure } from '../_shared/intelligenceProviderRequest.ts'
 
 const corsHeaders = {
@@ -154,15 +155,16 @@ serve(async (req) => {
         }
 
         // Use Gemini's OpenAI-compatible API
-        const apiKey = Deno.env.get('GEMINI_API_KEY') ?? ''
-
-        if (!apiKey) {
-            console.error('Missing GEMINI_API_KEY secret')
+        // Off unless AI_PROVIDER_ENABLED=true (a BAA covers the provider) and the key is set.
+        const provider = aiProviderKey(Deno.env)
+        if (!provider.ok) {
+            console.error(`intelligence: AI provider unavailable (${provider.error})`)
             return new Response(
-                JSON.stringify({ error: 'AI service not configured' }),
-                { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+                JSON.stringify({ error: provider.error }),
+                { status: provider.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
             )
         }
+        const apiKey = provider.apiKey
 
         const openaiUrl = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
 

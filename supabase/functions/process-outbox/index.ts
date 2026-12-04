@@ -16,6 +16,7 @@ import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts'
 import { parseBearerToken, verifyBearerJwt } from '../_shared/validation.ts'
 import { serviceRoleClient } from '../_shared/requireOrgAdminActor.ts'
 import { deliverNotification } from '../_shared/emailStub.ts'
+import { PUSH_TYPE, deliverPush } from '../_shared/pushSender.ts'
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeadersFor(req) })
@@ -47,6 +48,12 @@ serve(async (req) => {
 
     let sent = 0
     for (const row of pending ?? []) {
+      // APP-10: pushes carry fixed neutral text only (pushSender.ts).
+      if (row.type === PUSH_TYPE) {
+        await deliverPush(admin as never, { id: row.id, userId: row.user_id }, { env: Deno.env, fetch })
+        sent++
+        continue
+      }
       await deliverNotification(admin, {
         id: row.id,
         userId: row.user_id,
