@@ -28,8 +28,14 @@ import '../data/protocol_repository.dart';
 
 const bool _demoLoginDefine = bool.fromEnvironment('DEMO_LOGIN', defaultValue: false);
 
-/// True only in builds made with DEMO_LOGIN=true.
-const bool kDemoLoginEnabled = _demoLoginDefine;
+/// Set by the store release build (`.github/workflows/build-mobile-release.yml`
+/// with purpose=store). A store build never offers the demo, whatever else the
+/// defines say.
+const bool kStoreBuild = bool.fromEnvironment('STORE_BUILD', defaultValue: false);
+
+/// True only in builds made with DEMO_LOGIN=true that are not store builds.
+/// Client test builds (release mode, sideloaded) may still carry the demo.
+const bool kDemoLoginEnabled = _demoLoginDefine && !kStoreBuild;
 
 const String _demoNameDefine = String.fromEnvironment('DEMO_DISPLAY_NAME');
 

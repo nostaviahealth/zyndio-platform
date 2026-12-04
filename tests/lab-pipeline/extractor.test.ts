@@ -10,19 +10,27 @@ import {
   mimeTypeForPath,
   sanitizeExtraction,
 } from '../../supabase/functions/_shared/labExtractor.ts';
+import { AI_PROVIDER_FLAG } from '../../supabase/functions/_shared/aiProvider.ts';
 
 const env = (vars: Record<string, string>) => ({ get: (k: string) => vars[k] });
 const noFetch = () => { throw new Error('no network in tests'); };
 
 describe('AI extractor flag', () => {
   it('is off by default, off for anything but "true", and off without a key', () => {
-    expect(labExtractorFromEnv(env({ GEMINI_API_KEY: 'k' }), noFetch)).toBeNull();
+    expect(labExtractorFromEnv(env({ GEMINI_API_KEY: 'k', [AI_PROVIDER_FLAG]: 'true' }), noFetch)).toBeNull();
     for (const v of ['1', 'TRUE', 'yes', 'on', ' true']) {
-      expect(labExtractorFromEnv(env({ [LAB_AI_FLAG]: v, GEMINI_API_KEY: 'k' }), noFetch), v).toBeNull();
+      expect(labExtractorFromEnv(env({ [LAB_AI_FLAG]: v, GEMINI_API_KEY: 'k', [AI_PROVIDER_FLAG]: 'true' }), noFetch), v).toBeNull();
     }
-    expect(labExtractorFromEnv(env({ [LAB_AI_FLAG]: 'true' }), noFetch)).toBeNull();
-    expect(labExtractorFromEnv(env({ [LAB_AI_FLAG]: 'true', GEMINI_API_KEY: 'k' }), noFetch)?.name).toBe(DEFAULT_LAB_MODEL);
-    expect(labExtractorFromEnv(env({ [LAB_AI_FLAG]: 'true', GEMINI_API_KEY: 'k', LAB_EXTRACTION_MODEL: 'm2' }), noFetch)?.name).toBe('m2');
+    expect(labExtractorFromEnv(env({ [LAB_AI_FLAG]: 'true', [AI_PROVIDER_FLAG]: 'true' }), noFetch)).toBeNull();
+    expect(labExtractorFromEnv(env({ [LAB_AI_FLAG]: 'true', GEMINI_API_KEY: 'k', [AI_PROVIDER_FLAG]: 'true' }), noFetch)?.name).toBe(DEFAULT_LAB_MODEL);
+    expect(labExtractorFromEnv(env({ [LAB_AI_FLAG]: 'true', GEMINI_API_KEY: 'k', [AI_PROVIDER_FLAG]: 'true', LAB_EXTRACTION_MODEL: 'm2' }), noFetch)?.name).toBe('m2');
+  });
+
+  it('is off until the AI provider itself is enabled (BAA gate), even with the lab flag and a key', () => {
+    expect(labExtractorFromEnv(env({ [LAB_AI_FLAG]: 'true', GEMINI_API_KEY: 'k' }), noFetch)).toBeNull();
+    for (const v of ['1', 'TRUE', 'yes', ' true', 'false']) {
+      expect(labExtractorFromEnv(env({ [LAB_AI_FLAG]: 'true', GEMINI_API_KEY: 'k', [AI_PROVIDER_FLAG]: v }), noFetch), v).toBeNull();
+    }
   });
 });
 
@@ -34,7 +42,7 @@ describe('Gemini extractor request', () => {
       calls.push({ url, init });
       return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }] }), { status: 200 });
     };
-    const x = labExtractorFromEnv(env({ [LAB_AI_FLAG]: 'true', GEMINI_API_KEY: 'fictional-key' }), fakeFetch)!;
+    const x = labExtractorFromEnv(env({ [LAB_AI_FLAG]: 'true', GEMINI_API_KEY: 'fictional-key', [AI_PROVIDER_FLAG]: 'true' }), fakeFetch)!;
     const out = await x.extract(new Uint8Array([37, 80, 68, 70]), 'application/pdf');
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe(`https://generativelanguage.googleapis.com/v1beta/models/${DEFAULT_LAB_MODEL}:generateContent`);
@@ -47,7 +55,7 @@ describe('Gemini extractor request', () => {
   });
 
   it('a provider error throws with the status only (the body is never read)', async () => {
-    const x = labExtractorFromEnv(env({ [LAB_AI_FLAG]: 'true', GEMINI_API_KEY: 'k' }), async () => new Response('secret detail', { status: 500 }))!;
+    const x = labExtractorFromEnv(env({ [LAB_AI_FLAG]: 'true', GEMINI_API_KEY: 'k', [AI_PROVIDER_FLAG]: 'true' }), async () => new Response('secret detail', { status: 500 }))!;
     await expect(x.extract(new Uint8Array([1]), 'image/png')).rejects.toThrow(/^extraction: provider status 500$/);
   });
 });

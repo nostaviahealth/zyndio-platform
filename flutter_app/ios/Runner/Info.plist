@@ -29,7 +29,6 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.742868132720-op8bpk01tjt3npl8m21maabkneps4mbp</string>
 				<string>zyndiohealth</string>
 				<string>com.zyndio.health</string>
 			</array>
@@ -37,8 +36,6 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
-	<key>GIDClientID</key>
-	<string>742868132720-op8bpk01tjt3npl8m21maabkneps4mbp.apps.googleusercontent.com</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
@@ -56,7 +53,7 @@
 		<string>_http._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Zyndio requires camera access to allow you to scan food barcodes for nutritional analysis and to capture images of your lab reports for the AI Digital Twin.</string>
+	<string>Zyndio uses the camera so you can photograph a printed lab report or a meal and add it to your record for your care team.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Zyndio needs microphone access to record your voice for meal logging.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
@@ -64,7 +61,7 @@
 	<key>NSHealthShareUsageDescription</key>
 	<string>Zyndio reads the Apple Health data you choose to share, such as activity, sleep, heart rate, body measurements, blood glucose and cycle data, to show your health trends, personalise your program and share them with your care team.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Zyndio reads from Apple Health and does not save data to it without asking you first.</string>
+	<string>Zyndio only reads from Apple Health and does not save any data to it. If that ever changes, the app will ask for your permission first.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Development builds of Zyndio use the local network to connect to debugging tools. App Store builds do not include this permission.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

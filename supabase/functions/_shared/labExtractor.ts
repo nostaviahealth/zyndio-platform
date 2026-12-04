@@ -12,6 +12,7 @@
 // from both runtimes.
 
 import type { FieldConfidence, RawExtraction, RawResult } from './labNormalize.ts'
+import { aiProviderKey } from './aiProvider.ts'
 
 export const LAB_AI_FLAG = 'LAB_AI_EXTRACTION_ENABLED'
 export const DEFAULT_LAB_MODEL = 'gemini-3.5-flash'
@@ -30,11 +31,15 @@ export interface LabExtractor {
 type Env = { get(key: string): string | undefined }
 type Fetch = (input: string, init: RequestInit) => Promise<Response>
 
-/** The configured extractor, or null when the flag is off or no key is set. */
+/**
+ * The configured extractor, or null when the flag is off, the AI provider is
+ * not enabled (AI_PROVIDER_ENABLED, see aiProvider.ts) or no key is set.
+ */
 export function labExtractorFromEnv(env: Env, fetchImpl: Fetch): LabExtractor | null {
   if (env.get(LAB_AI_FLAG) !== 'true') return null
-  const apiKey = env.get('GEMINI_API_KEY') ?? ''
-  if (!apiKey) return null
+  const provider = aiProviderKey(env)
+  if (!provider.ok) return null
+  const apiKey = provider.apiKey
   const model = env.get('LAB_EXTRACTION_MODEL') || DEFAULT_LAB_MODEL
   return geminiLabExtractor({ apiKey, model, fetch: fetchImpl })
 }

@@ -13,6 +13,10 @@ Every AI-assisted feature in Zyndio sits behind its own kill switch in `public.a
 | `'memory'` | Long-term conversation summary embedding and semantic memory search | `embed-memory`, `search-memory`, `intelligence` |
 | `'*'` | **All AI features** for the target clinic (or globally when `org_id IS NULL`) | All AI Edge Functions |
 
+## Before any of this: the provider gate
+
+These switches only matter once the AI provider itself is enabled. No AI Edge Function calls the provider unless `AI_PROVIDER_ENABLED=true` **and** `GEMINI_API_KEY` are set as project secrets (`supabase/functions/_shared/aiProvider.ts`); otherwise they answer `503 ai_provider_disabled`. On production, set `AI_PROVIDER_ENABLED=true` only once a signed BAA covers the provider.
+
 ## Precedence & Fail-Closed Rules
 
 1. **Default On**: If no row matches `(org_id, feature)` or `(NULL, feature)` or `(org_id, '*')` or `(NULL, '*')`, the feature is enabled.

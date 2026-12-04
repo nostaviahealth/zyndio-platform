@@ -1,19 +1,39 @@
 /**
- * Supabase Reverse Proxy Worker
- * Bypasses DNS blocks in India by proxying requests through Cloudflare.
- * 
+ * Supabase Reverse Proxy Worker (Cloudflare)
+ * Puts the Zyndio hostname in front of the Supabase project and enforces the
+ * R-AUTH-M8 guard below (no direct GoTrue password updates).
+ *
  * Instructions:
- * 1. Create a new Worker in Cloudflare dashboard.
- * 2. Paste this code into the Worker editor.
- * 3. Update SUPABASE_URL below with your project URL if different.
- * 4. Deploy and use the Worker's URL in your app.
+ * 1. Create a new Worker in the Cloudflare dashboard and paste this code.
+ * 2. Set SUPABASE_URL as a Worker environment variable (Settings -> Variables),
+ *    e.g. https://<project-ref>.supabase.co. Module Workers receive variables
+ *    in `env`, not on globalThis.
+ * 3. Deploy and point the app at the Worker's URL; set TRUSTED_PROXY_HOPS=1 on
+ *    the Supabase project.
+ *
+ * Without SUPABASE_URL the Worker answers 500 rather than guessing a target.
  */
 
-// Set SUPABASE_URL as a Worker environment variable (Zyndio dev project).
-const SUPABASE_URL = globalThis.SUPABASE_URL ?? 'https://YOUR-PROJECT-REF.supabase.co';
+export function supabaseOrigin(env) {
+    const raw = env && typeof env.SUPABASE_URL === 'string' ? env.SUPABASE_URL.trim() : '';
+    if (!raw) return null;
+    try {
+        const parsed = new URL(raw);
+        return parsed.protocol === 'https:' ? parsed.origin : null;
+    } catch (_) {
+        return null;
+    }
+}
 
 export default {
     async fetch(request, env, ctx) {
+        const SUPABASE_URL = supabaseOrigin(env);
+        if (!SUPABASE_URL) {
+            return new Response(
+                JSON.stringify({ error: 'proxy_not_configured', message: 'Set the SUPABASE_URL Worker variable.' }),
+                { status: 500, headers: { 'Content-Type': 'application/json' } },
+            );
+        }
         const url = new URL(request.url);
 
         // R-AUTH-M8: Block direct GoTrue password updates so callers cannot

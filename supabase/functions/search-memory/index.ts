@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { guardPatientAiRequest } from '../_shared/patientAiGuard.ts'
 import { rateLimitedHeaders } from '../_shared/intelligenceRateLimit.ts'
+import { aiProviderKey } from '../_shared/aiProvider.ts'
 import {
     consumeMemoryBudget,
     embeddingRequestBody,
@@ -59,11 +60,13 @@ serve(async (req) => {
             )
         }
 
-        const embeddingApiKey = Deno.env.get('GEMINI_API_KEY') ?? ''
-        if (!embeddingApiKey) {
-            console.error('search-memory: GEMINI_API_KEY not set')
-            return json({ error: 'AI service not configured', memories: [] }, 500)
+        // Off unless AI_PROVIDER_ENABLED=true (a BAA covers the provider) and the key is set.
+        const provider = aiProviderKey(Deno.env)
+        if (!provider.ok) {
+            console.error(`search-memory: AI provider unavailable (${provider.error})`)
+            return json({ error: provider.error, memories: [] }, provider.status)
         }
+        const embeddingApiKey = provider.apiKey
 
         const embeddingResponse = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/embeddings', {
             method: 'POST',

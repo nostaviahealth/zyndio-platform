@@ -102,8 +102,9 @@ policy = "per_worker"
 
 # INT-01: partners authenticate with the partner API's own OAuth bearer tokens
 # (opaque, checked against api_access_tokens in partner-api/handler.ts), not
-# Supabase JWTs, so the gateway JWT check is off for this one function only.
-# Every other function keeps verify_jwt on (TC-011).
+# Supabase JWTs, so the gateway JWT check is off for it.
+# Only partner-api, treatment-events and handle-revenuecat-webhook turn it off;
+# every other function keeps verify_jwt on (TC-011).
 [functions.partner-api]
 verify_jwt = false
 
@@ -111,6 +112,12 @@ verify_jwt = false
 # it to one clinic and checks the current APP-03 authorisation before a read
 # or a write. The gateway JWT check would reject that token first.
 [functions.treatment-events]
+verify_jwt = false
+
+# TC-026: RevenueCat authenticates with the shared secret in its Authorization
+# header (REVENUECAT_WEBHOOK_AUTH, checked by isAuthorizedRevenueCatRequest), not
+# a Supabase JWT, so the gateway would reject every event before the handler.
+[functions.handle-revenuecat-webhook]
 verify_jwt = false
 
 [analytics]
